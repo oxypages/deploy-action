@@ -11,8 +11,10 @@ inputs:
     required: true
   site-id:
     description: >
-      The id of the site to deploy into. Find it in the site's URL in the
-      dashboard, or from GET /v1/sites. Required on purpose: an action that
+      The id of the project to deploy into, shown in the dashboard as Project
+      ID (the input keeps the name site-id). Project ID: in the OxyPages
+      dashboard, open your project, go to Settings and press Copy next to
+      Project ID. GET /v1/sites also lists it. Required on purpose: an action that
       silently created a new site whenever this was missing would make a fresh
       site on every push and quietly burn the account's site-creation budget.
     required: true
