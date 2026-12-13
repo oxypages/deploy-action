@@ -39,16 +39,19 @@ With a build step:
    the free one; the only requirement is a verified email address.
 2. **Store it** as a repository secret named `OXYPAGES_API_KEY`
    (Settings → Secrets and variables → Actions).
-3. **Find your site id.** It is in the site's dashboard URL, or from
-   `GET /v1/sites`. It is not secret, so a repository *variable* is the right
-   home for it, not a secret.
+3. **Copy your Project ID.** Project ID: in the OxyPages dashboard, open your
+   project, go to Settings and press Copy next to Project ID. (`GET /v1/sites`
+   lists it too.) Save it as a repository *variable* named `OXYPAGES_SITE_ID`
+   (Settings → Secrets and variables → Actions → Variables). It is not secret,
+   so a variable is the right home for it, not a secret. The action's input is
+   still called `site-id`; it takes the Project ID.
 
 ## Inputs
 
 | Input | Required | Default | What it does |
 |---|---|---|---|
 | `api-key` | yes | | Your `oxy_...` key. Always from a secret. |
-| `site-id` | yes | | Which site to deploy into. |
+| `site-id` | yes | | Which project to deploy into: its Project ID, from the project's Settings page. |
 | `build-dir` | no | `./` | The folder that gets zipped and uploaded. |
 | `build-command` | no | | Run before deploying, e.g. `npm run build`. Dependencies install first if a `package.json` is present. |
 | `install-command` | no | `npm ci` | Used only when `build-command` is set. |
