@@ -49,7 +49,7 @@ fs.writeFileSync(path.join(site, "README.md"), "excluded");
 fs.writeFileSync(path.join(site, "node_modules", "junk", "big.js"), "excluded");
 
 /** Run the bundled action once with a stubbed fetch. */
-async function runAction({ respond, inputs = {} } = {}) {
+async function runAction({ respond, inputs = {}, until = null } = {}) {
   const outFile = path.join(os.tmpdir(), `gh-out-${Math.random().toString(36).slice(2)}`);
   const sumFile = path.join(os.tmpdir(), `gh-sum-${Math.random().toString(36).slice(2)}`);
   fs.writeFileSync(outFile, "");
@@ -97,6 +97,8 @@ async function runAction({ respond, inputs = {} } = {}) {
     for (let i = 0; i < 60 && process.exitCode === 0 && captured === null && logs.join("").indexOf("::error::") === -1; i++) {
       await new Promise((r) => setImmediate(r));
     }
+    // A build command is a real child process: give it up to 10 s, then the upload.
+    for (let i = 0; until && i < 200 && !(until() && captured) && process.exitCode === 0; i++) await new Promise((r) => setTimeout(r, 50));
     await new Promise((r) => setTimeout(r, 50));
   } finally {
     process.stdout.write = realWrite;
@@ -173,6 +175,24 @@ async function runAction({ respond, inputs = {} } = {}) {
     assert.ok(r.summary.includes("https://demo.myoxypages.com"), r.summary.slice(0, 200));
   });
 
+  console.log("the build does not see the key");
+  const seen = path.join(os.tmpdir(), `oxy-env-${Date.now()}.json`);
+  r = await runAction({
+    respond: ok,
+    inputs: { "INPUT_BUILD-COMMAND": `"${process.execPath}" -e "require('fs').writeFileSync(process.argv[1], JSON.stringify(process.env))" "${seen}"` },
+    until: () => fs.existsSync(seen),
+  });
+  check("the build command's environment has the other inputs but not the api-key", () => {
+    const env = fs.readFileSync(seen, "utf8");
+    assert.ok(env.includes("site-abc-123"), "the build got no environment at all");
+    assert.ok(!env.includes("oxy_testkey"), "the key is in the build's environment");
+  });
+  check("the deploy after it still sends the key", () => {
+    assert.ok(!r.failed, r.log);
+    assert.equal(r.captured?.headers.Authorization, "Bearer oxy_testkey_1234567890abcdef");
+  });
+  fs.rmSync(seen, { force: true });
+
   console.log("failure paths");
   r = await runAction({ respond: { status: 401, body: { ok: false, error: "Invalid API key." } } });
   check("401 fails the step, with the API message and a hint", () => {
@@ -225,6 +245,13 @@ async function runAction({ respond, inputs = {} } = {}) {
     assert.ok(r.failed);
     assert.equal(r.captured, null, "it uploaded anyway");
     assert.ok(r.log.includes('should start with "oxy_"'), r.log);
+  });
+
+  r = await runAction({ respond: ok, inputs: { "INPUT_API-URL": "http://api.example.test" } });
+  check("rejects an http:// api-url (the key would go in cleartext)", () => {
+    assert.ok(r.failed);
+    assert.equal(r.captured, null, "it uploaded anyway");
+    assert.ok(r.log.includes("must be an https:// URL"), r.log);
   });
 
   const empty = fs.mkdtempSync(path.join(os.tmpdir(), "oxy-empty-"));

@@ -140,12 +140,28 @@ function makeZip(files) {
 // ------------------------------------------------------------------ main
 async function run() {
   const apiKey = core.getInput("api-key", { required: true });
+  // The install and build commands inherit our environment, and every npm package
+  // they run could read the key there. Only this file needs it.
+  delete process.env["INPUT_API-KEY"];
   const siteId = core.getInput("site-id", { required: true });
   const buildDir = core.getInput("build-dir") || "./";
   const buildCommand = core.getInput("build-command");
   const installCommand = core.getInput("install-command") || "npm ci";
   const exclude = core.getInput("exclude") || "";
   const apiUrl = (core.getInput("api-url") || "https://api.oxypages.com").replace(/\/+$/, "");
+
+  // The key travels in the Authorization header, so an override must be
+  // https - an http:// api-url would send it in cleartext.
+  let apiProtocol = "";
+  try {
+    apiProtocol = new URL(apiUrl).protocol;
+  } catch {
+    // reported below
+  }
+  if (apiProtocol !== "https:") {
+    core.setFailed(`The api-url must be an https:// URL (got "${apiUrl}").`);
+    return;
+  }
 
   // Fail on an obviously wrong key before doing minutes of build work.
   if (!apiKey.startsWith("oxy_")) {

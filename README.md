@@ -37,6 +37,8 @@ With a build step:
 1. **Get an API key.** oxypages.com → Profile → API Keys → create one. It
    starts with `oxy_` and is shown once. Every plan can use the API, including
    the free one; the only requirement is a verified email address.
+   Limit the key to the one project you deploy: packages your build installs run
+   on the same machine as the key.
 2. **Store it** as a repository secret named `OXYPAGES_API_KEY`
    (Settings → Secrets and variables → Actions).
 3. **Copy your Project ID.** Project ID: in the OxyPages dashboard, open your
